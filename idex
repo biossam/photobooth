@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>학교 포토부스</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{
+font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+background:#f1f1f1;
+text-align:center;
+margin:0;
+padding:20px;
+}
+
+h1{margin-bottom:10px}
+
+.controls{
+background:white;
+padding:15px;
+border-radius:12px;
+box-shadow:0 5px 15px rgba(0,0,0,0.1);
+display:inline-block;
+margin-bottom:15px
+}
+
+input,select{
+padding:8px;
+margin:5px;
+font-size:14px
+}
+
+button{
+padding:10px 16px;
+margin:6px;
+border:none;
+border-radius:8px;
+background:#333;
+color:white;
+cursor:pointer;
+font-size:14px
+}
+
+video{
+border-radius:12px;
+margin-top:10px;
+}
+
+#count{
+font-size:70px;
+color:#ff3b3b;
+font-weight:bold;
+height:80px
+}
+
+.photostrip{
+width:320px;
+background:white;
+padding:15px;
+border-radius:18px;
+box-shadow:0 10px 30px rgba(0,0,0,0.2);
+margin:20px auto;
+}
+
+.photo{
+width:100%;
+border-radius:8px;
+margin-bottom:8px
+}
+
+.title{
+font-size:20px;
+font-weight:bold;
+margin-bottom:10px
+}
+
+.footer{
+font-size:13px;
+color:#666;
+margin-top:6px
+}
+
+.stickers span{
+font-size:28px;
+margin:4px;
+cursor:pointer
+}
+
+#result{margin-top:20px}
+
+</style>
+</head>
+
+<body>
+
+<h1>📸 학교 포토부스</h1>
+
+<div class="controls">
+
+<input id="className" placeholder="예: 6학년 2반">
+<input id="eventName" placeholder="예: 수학여행">
+
+<br>
+
+<select id="frameType">
+<option value="spring">🌸 봄</option>
+<option value="summer">🌞 여름</option>
+<option value="fall">🍁 가을</option>
+<option value="winter">❄️ 겨울</option>
+<option value="month">📅 이번달</option>
+<option value="school">🏫 우리반</option>
+</select>
+
+<select id="cutCount">
+<option value="4">4컷</option>
+<option value="6">6컷</option>
+</select>
+
+<br>
+
+<button onclick="startPhoto()">촬영 시작</button>
+
+</div>
+
+<br>
+
+<video id="video" width="320" height="240" autoplay></video>
+
+<div id="count"></div>
+
+<canvas id="canvas" width="320" height="240" style="display:none"></canvas>
+
+<div class="stickers">
+스티커:
+<span onclick="addSticker('⭐')">⭐</span>
+<span onclick="addSticker('❤️')">❤️</span>
+<span onclick="addSticker('🎉')">🎉</span>
+<span onclick="addSticker('😆')">😆</span>
+<span onclick="addSticker('👍')">👍</span>
+</div>
+
+<div id="result"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<script>
+
+const video=document.getElementById("video")
+const canvas=document.getElementById("canvas")
+const ctx=canvas.getContext("2d")
+
+let photos=[]
+let stickers=[]
+
+navigator.mediaDevices.getUserMedia({video:true})
+.then(stream=>{
+video.srcObject=stream
+})
+
+function startPhoto(){
+
+photos=[]
+let max=document.getElementById("cutCount").value
+let i=0
+
+function shoot(){
+
+if(i>=max){
+makeStrip()
+return
+}
+
+let c=3
+
+let timer=setInterval(()=>{
+
+document.getElementById("count").innerText=c
+
+c--
+
+if(c<0){
+
+clearInterval(timer)
+
+ctx.drawImage(video,0,0,320,240)
+photos.push(canvas.toDataURL("image/png"))
+
+i++
+shoot()
+
+}
+
+},1000)
+
+}
+
+shoot()
+
+}
+
+function frameTitle(){
+
+let t=document.getElementById("frameType").value
+
+if(t=="spring") return "🌸 SPRING MEMORY"
+if(t=="summer") return "🌞 SUMMER MEMORY"
+if(t=="fall") return "🍁 AUTUMN MEMORY"
+if(t=="winter") return "❄️ WINTER MEMORY"
+if(t=="month") return new Date().toLocaleString('ko',{month:'long'})
+if(t=="school") return "🏫 OUR CLASS"
+
+}
+
+function makeStrip(){
+
+let className=document.getElementById("className").value
+let event=document.getElementById("eventName").value
+
+let html=`<div class="photostrip" id="strip">`
+
+html+=`<div class="title">${frameTitle()}</div>`
+
+photos.forEach(p=>{
+html+=`<img class="photo" src="${p}">`
+})
+
+stickers.forEach(s=>{
+html+=`<div style="font-size:30px">${s}</div>`
+})
+
+html+=`<div class="footer">${className} | ${event} | ${new Date().toLocaleDateString()}</div>`
+
+html+=`</div>`
+
+html+=`<button onclick="download()">PNG 다운로드</button>`
+html+=`<button onclick="printStrip()">인쇄</button>`
+
+document.getElementById("result").innerHTML=html
+
+}
+
+function addSticker(s){
+stickers.push(s)
+alert("스티커 추가됨")
+}
+
+function download(){
+
+html2canvas(document.getElementById("strip")).then(canvas=>{
+
+let link=document.createElement("a")
+link.download="school_photobooth.png"
+link.href=canvas.toDataURL()
+link.click()
+
+})
+
+}
+
+function printStrip(){
+
+let w=window.open("")
+w.document.write(document.getElementById("strip").outerHTML)
+w.print()
+
+}
+
+</script>
+
+</body>
+</html>
